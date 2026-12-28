@@ -13,10 +13,29 @@ See docstring for detailed usage.
 | `string_from_datetime` | Stringify a datetime object |
 | `get_ddb_compatible_uuid` | Get a 32 char hex UUID that works as a DynamoDB table ID |
 | `paginate` | single call to get all items from any pagable boto3 call |
+| `s3_text_stream` | Read an S3 response body as text, one line at a time |
 | `Session` | Extends boto3 `Session`.  Provides extra features such as temp tokens for users requiring mfa |
 | `ensure_http_success` | Decorate function that makes a boto3 API call.  Avoid boilerplate of checking `HTTPStatusCode` every time. |
 
 ## Examples
+
+### Read CSV directly from S3
+
+Pass the binary response body to `s3_text_stream`. It decodes characters across
+chunk boundaries and leaves line endings intact for `csv.reader`. The default
+encoding is UTF-8. Use `encoding='utf-8-sig'` for CSV files with a UTF-8 BOM.
+
+```python
+import csv
+from tlx.util import s3_text_stream
+
+response = s3.get_object(Bucket=bucket_name, Key=key)
+with s3_text_stream(response['Body']) as text:
+    for row in csv.reader(text):
+        print(row)
+```
+
+Exiting the `with` block closes the response body, even if you stop reading early.
 
 ### Session
 This can be used to start a session with the AWS REST APIs.

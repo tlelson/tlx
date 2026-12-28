@@ -1,3 +1,14 @@
+from io import TextIOWrapper as _TextIOWrapper
+
+
+def s3_text_stream(body, encoding='utf-8'):
+    """Read an S3 StreamingBody as text, preserving line endings for csv.reader.
+
+    Use the returned stream as a context manager to close the underlying response.
+    """
+    return _TextIOWrapper(body, encoding=encoding, newline='')
+
+
 def paginate(method, **kwargs):
     """ Automatically paginates through result lists regardless of what type of marker/token/continuation
         AWS decided to use on that service. Will raise `OperationNotPageableError` if the operation is
