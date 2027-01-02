@@ -17,7 +17,8 @@ See docstring for detailed usage.
 | function | description |
 |---| --- |
 | `clear_table` | Clear all items in a table |
-| `full_scan` | Clear all items in a table |
+| `full_scan` | Return a list of items from all scan pages |
+| `list_keys` | Yield primary keys from all scan pages |
 | `batch_delete` | Efficiently deletes all specified items in a provided table name |
 | `batch_write` | Efficiently write items to a provided table name |
 | `get_ddb_table` | Get boto3 table object by name. Can be used as a check since takes and returns table object |
@@ -29,6 +30,21 @@ See docstring for detailed usage.
 
 
 ## Examples
+
+### Count items across all scan pages
+
+`list_keys` accepts a table name or a boto3 Table resource. It yields one dictionary
+per item with the partition key and, if present, the sort key.
+
+```python
+from tlx.dynamodb import list_keys
+
+count = sum(1 for _ in list_keys("Orders"))
+```
+
+This counts every page without keeping all the keys in memory. Projecting only
+the key attributes reduces the data returned, but the scan still consumes read
+capacity based on the full item sizes.
 
 ### Batch Upload data to DynamoDB
 
