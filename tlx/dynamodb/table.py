@@ -1,8 +1,6 @@
 import logging
-import sys
 
 from tlx.dynamodb.batch import batch_delete, get_ddb_table
-from tlx.util import paginate
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -139,6 +137,24 @@ def add_new_map_field(
     )
 
 
+def list_keys(table):
+    """Yield primary key dictionaries for all items in a table.
+
+    Accept a table name or a boto3 Table resource. Each dictionary contains
+    the partition key and, if present, the sort key.
+    """
+    table = get_ddb_table(table)
+    # Alias key names to handle reserved words and special characters.
+    names = {f"#k{i}": key["AttributeName"] for i, key in enumerate(table.key_schema)}
+    paginator = table.meta.client.get_paginator("scan")
+    for page in paginator.paginate(
+        TableName=table.name,
+        ProjectionExpression=", ".join(names),
+        ExpressionAttributeNames=names,
+    ):
+        yield from page["Items"]
+
+
 def clear_table(table):
     """in Alpha
 
@@ -151,11 +167,7 @@ def clear_table(table):
     """
 
     table = get_ddb_table(table)
-    ddb = table.meta.client
-
-    table_keys = [key["AttributeName"] for key in table.key_schema]
-    all_ids = ({key: r[key] for key in table_keys} for r in paginate(ddb.scan, TableName=table.name))
-    batch_delete(table, all_ids)
+    batch_delete(table, list_keys(table))
 
 
 def full_scan(table, **table_scan_params):
